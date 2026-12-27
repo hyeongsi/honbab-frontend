@@ -3,14 +3,13 @@
 > FE-README-001 · 버전 0.2.0 · Draft · 작성 2026-12-12 / 수정 2026-12-13
 > 작성: Codex · 담당/검토: 프로젝트 오너 · 목적: 앱 실행과 코드 배치 안내
 
-Expo·React Native·TypeScript로 만드는 모바일 앱이다. 현재 Expo Router의 시작 경로와 홈 안내 화면만 구성되어 있으며, 모집·매칭 등 실제 서비스 기능과 서버 연동은 구현 전이다. 서비스 설계와 현재 진행 상황은 [프로젝트 README](../../README.md)를 확인한다.
+Expo·React Native·TypeScript로 만드는 식사 동행 모바일 앱이다. 홈·모집·매칭·채팅·마이 화면과 공통 컴포넌트가 있으며, 일부 화면은 검수용 데이터 또는 미완료 서버 연동을 사용한다. 서비스 설계와 API 계약은 [백엔드 저장소](https://github.com/hyeongsi/honbab)의 `docs/`를 확인한다.
 
 ## 설치와 실행
 
-Node.js LTS와 npm이 필요하다. 아래 명령은 이 폴더(`frontend/johbab`)를 기준으로 한다.
+Node.js LTS와 npm이 필요하다. 아래 명령은 이 저장소의 루트에서 실행한다.
 
 ```powershell
-cd D:\workspace\honbab\frontend\johbab
 npm ci
 npx expo start
 ```
@@ -23,7 +22,7 @@ npx expo start
 
 쇼케이스의 [카테고리·프리뷰](src/features/design-system/Showcase.web.tsx)는 공통 [토큰](src/common/theme/tokens.ts)과 [컴포넌트](src/common/components/index.tsx)를 직접 사용한다. 현재 미구현인 컴포넌트·패턴과 웹/기기 간 차이는 쇼케이스의 Audit에서 확인한다. 쇼케이스 자체의 문서 레이아웃은 제품 UI 토큰 기준을 변경하지 않는다.
 
-Patterns는 [원본 디자인](../../design/references/ui-2026-12-12/original.png)의 홈·모집·매칭·채팅·마이에서 반복되는 UI 조합을 375 기준의 검수 프레임으로 보여준다. 식사·프로필 사진은 별도 자산이 없어 자리 표시를 사용하며, 예시 버튼은 실제 서비스 동작에 연결되지 않는다. 재사용 패턴은 `src/common/components/patterns.tsx`에서 가져와 데이터와 콜백을 props로 전달한다. 구현 코드는 [PatternGallery.web.tsx](src/features/design-system/PatternGallery.web.tsx)에서 관리한다.
+Patterns는 [원본 디자인](https://github.com/hyeongsi/honbab/blob/develop/design/references/ui-2026-12-12/original.png)의 홈·모집·매칭·채팅·마이에서 반복되는 UI 조합을 375 기준의 검수 프레임으로 보여준다. 식사·프로필 사진은 별도 자산이 없어 자리 표시를 사용하며, 예시 버튼은 실제 서비스 동작에 연결되지 않는다. 재사용 패턴은 `src/common/components/patterns.tsx`에서 가져와 데이터와 콜백을 props로 전달한다. 구현 코드는 [PatternGallery.web.tsx](src/features/design-system/PatternGallery.web.tsx)에서 관리한다.
 
 ```powershell
 npx tsc --noEmit  # TypeScript 검사
@@ -33,7 +32,7 @@ npm run lint      # 코드 스타일·오류 검사
 ## 현재 코드 구조
 
 ```text
-frontend/johbab/
+honbab-frontend/
 ├── app.json                              # Expo 앱 설정
 ├── package.json                          # 의존성·명령어·라우터 진입점
 ├── assets/                               # 아이콘 등 정적 파일
@@ -78,7 +77,7 @@ frontend/johbab/
 - 연결·재연결과 서버 신호마다 증분 페이지를 조회한다. 동기화 중 추가 신호가 오면 완료 후 다시 조회하고, 메시지 ID 문자열 기준으로 중복을 제거하고 오름차순 정렬한다. 메시지와 커서는 함께 메모리에만 보관한다. 앱 백그라운드 또는 화면 이탈 시 비우고 재진입하면 `afterId=0`부터 다시 조회한다. 웹 전체 재조회는 접근 권한 변경으로 사라진 메시지도 화면에서 제거한다.
 - `ChatSessionProvider`는 향후 인증 계층에서 `{ accountId, apiBaseUrl, getAccessToken }`을 공급하는 연결 지점이다. 현재 로그인·토큰 발급과 실제 약속 목록이 없어 기본값은 세션 없음이다. 실제 서버가 돌려준 약속 ID를 가진 화면 이동에서 `source=server`를 명시해야 연결하며, 기존 숫자 샘플 채팅에는 연결하지 않는다. 라우트의 source와 ID는 인증 근거가 아니고 서버가 최종 권한을 검증한다. 토큰 갱신 및 계정 전환 때 인증 계층이 세션 값을 갱신해야 한다.
 - 정책 종료 또는 REST 401/403/404는 대화 내용을 지우고 사용자 확인 전 자동 재연결하지 않는다. 네트워크 연결 실패는 지수 간격으로 재연결하고, 동기화 실패는 재시도한다. WebSocket의 인증 없는 브라우저 연결, 토큰 갱신·철회 정책과 재참여 전 이력은 미결정이다. 실제 인증과 백엔드 실환경 연결은 아직 구현하지 않았다. 메시지 전송과 약속 목록에 대해서는 아래 후속 현황을 따른다.
-- 백엔드 `codex/backend-application-terms` 워크트리의 미커밋 WebSocket과 `GET /api/v1/appointments/{id}/messages/sync` 계약에 맞춘 구현으로, 기본 백엔드 인증·안전 게이트와 WebSocket은 꺼져 있다. 실제 단말, 서버·인증 제공자, WSS·다중 서버 환경에서는 아직 검증하지 않았다. 긴 대화의 전체 조회, 웹 10초 폴링과 메모리 사용량은 운영 전 성능 검토가 필요하다.
+- 백엔드 저장소의 WebSocket과 `GET /api/v1/appointments/{id}/messages/sync` 계약에 맞춘 구현으로, 기본 백엔드 인증·안전 게이트와 WebSocket은 꺼져 있다. 실제 단말, 서버·인증 제공자, WSS·다중 서버 환경에서는 아직 검증하지 않았다. 긴 대화의 전체 조회, 웹 10초 폴링과 메모리 사용량은 운영 전 성능 검토가 필요하다.
 
 검사: `npx tsc --noEmit`, `npm run lint`, `node --test tests/*.test.mjs` (Node.js 24의 TypeScript 직접 실행 사용).
 
