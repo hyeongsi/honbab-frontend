@@ -1,0 +1,42 @@
+name: Build Expo web
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npx expo export --platform web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Trigger integrated build for develop
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_WORKFLOW_TOKEN }}
+          FRONTEND_SHA: ${{ github.sha }}
+        run: |
+          test -n "$GH_TOKEN" || { echo 'Configure BACKEND_WORKFLOW_TOKEN in repository secrets'; exit 1; }
+          gh api --method POST repos/hyeongsi/honbab/actions/workflows/build-war.yml/dispatches \
+            -f ref=develop -f "inputs[frontend_sha]=$FRONTEND_SHA"
